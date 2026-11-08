@@ -38,22 +38,19 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   animation: page-enter .35s cubic-bezier(.22, 1, .36, 1) both;
-  transition: opacity .18s ease, transform .18s ease;
+  transition: opacity .18s ease;
 }
 
 body.page-leaving {
   opacity: 0;
-  transform: translateY(5px);
 }
 
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(7px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -315,6 +312,51 @@ a {
 
 .nav-toggle[aria-expanded="true"] span:last-child {
   transform: translateY(-3px) rotate(-45deg);
+}
+
+.whatsapp-float {
+  position: fixed;
+  right: 24px;
+  bottom: 78px;
+  z-index: 900;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  color: var(--white);
+  background: #25d366;
+  box-shadow: 0 10px 24px rgba(19, 39, 59, .24);
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.whatsapp-float:hover,
+.whatsapp-float:focus-visible {
+  color: var(--white);
+  background: #1ebe5b;
+  box-shadow: 0 14px 30px rgba(19, 39, 59, .3);
+  transform: translateY(-3px) scale(1.04);
+}
+
+.whatsapp-float:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 3px;
+}
+
+.whatsapp-float svg {
+  width: 29px;
+  height: 29px;
+  fill: currentColor;
+}
+
+@media (max-width: 560px) {
+  .whatsapp-float {
+    right: 16px;
+    bottom: 72px;
+    width: 52px;
+    height: 52px;
+  }
 }
 
 .button {
