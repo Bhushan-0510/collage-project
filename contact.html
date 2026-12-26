@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="arms-depth.css?v=4">
-  <link rel="stylesheet" href="arms-guide.css?v=6">
+  <link rel="stylesheet" href="arms-guide.css?v=7">
   <script src="main.js" defer></script>
   <script src="arms-guide.js?v=6" defer></script>
 </head>
@@ -39,7 +39,7 @@
     <form id="inquiryForm"><div class="form-grid">
       <div class="form-field"><label for="name">Your name</label><input id="name" name="name" type="text" placeholder="Full name" autocomplete="name" required></div>
       <div class="form-field"><label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
-      <div class="form-field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" placeholder="+91 XXXXX XXXXX" autocomplete="tel" required></div>
+      <div class="form-field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" aria-describedby="phoneError" required><small id="phoneError" class="field-error" role="alert" hidden></small></div>
       <div class="form-field"><label for="collegeName">College / institution</label><input id="collegeName" name="collegeName" type="text" placeholder="Institution name" required></div>
       <div class="form-field full"><label for="message">How can we help?</label><textarea id="message" name="message" placeholder="Tell us a little about your question..." required></textarea></div>
       <div class="form-field full"><button class="button button-primary" type="submit">Prepare email enquiry <span class="arrow">↗</span></button><p class="form-hint">Your enquiry will be sent to the ARMS team for review.</p><div id="formResponse" class="form-response" aria-live="polite" hidden></div></div>

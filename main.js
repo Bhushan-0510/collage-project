@@ -52,17 +52,142 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.tab').forEach(item => item.classList.toggle('active', item.id === id));
   }));
+  const createToastRegion = () => {
+    let region = document.querySelector('.arms-toast-region');
+    if (!region) {
+      region = document.createElement('div');
+      region.className = 'arms-toast-region';
+      document.body.append(region);
+    }
+    return region;
+  };
+
+  const showToast = (message, type = 'success') => {
+    const region = createToastRegion();
+    const isError = type === 'error';
+    const toast = document.createElement('div');
+    toast.className = `arms-toast ${isError ? 'arms-toast-error' : 'arms-toast-success'}`;
+    toast.setAttribute('role', isError ? 'alert' : 'status');
+    toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+
+    const icon = document.createElement('span');
+    icon.className = 'arms-toast-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = isError ? '!' : '✓';
+
+    const msg = document.createElement('p');
+    msg.className = 'arms-toast-message';
+    msg.textContent = message;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'arms-toast-close';
+    closeBtn.setAttribute('aria-label', 'Dismiss notification');
+    closeBtn.textContent = '×';
+
+    toast.append(icon, msg, closeBtn);
+    region.append(toast);
+
+    let dismissed = false;
+    let dismissTimer = null;
+
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      window.clearTimeout(dismissTimer);
+      toast.classList.remove('is-visible');
+      toast.classList.add('is-leaving');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        toast.remove();
+      } else {
+        window.setTimeout(() => toast.remove(), 240);
+      }
+    };
+
+    closeBtn.addEventListener('click', dismiss);
+    window.requestAnimationFrame(() => toast.classList.add('is-visible'));
+    dismissTimer = window.setTimeout(dismiss, 4500);
+  };
+
   const form = document.querySelector('#inquiryForm');
+  const phoneInput = form?.querySelector('#phone');
+  const phoneError = form?.querySelector('#phoneError');
+
+  const clearPhoneError = () => {
+    if (!phoneInput || !phoneError) return;
+    phoneInput.classList.remove('is-invalid');
+    phoneInput.removeAttribute('aria-invalid');
+    phoneError.textContent = '';
+    phoneError.hidden = true;
+  };
+
+  const setPhoneError = text => {
+    if (!phoneInput || !phoneError) return;
+    phoneInput.classList.add('is-invalid');
+    phoneInput.setAttribute('aria-invalid', 'true');
+    phoneError.textContent = text;
+    phoneError.hidden = false;
+  };
+
+  const sanitizePhoneValue = () => {
+    if (!phoneInput) return '';
+    const digitsOnly = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+    if (phoneInput.value !== digitsOnly) {
+      phoneInput.value = digitsOnly;
+    }
+    if (digitsOnly.length === 10) {
+      clearPhoneError();
+    }
+    return digitsOnly;
+  };
+
+  phoneInput?.addEventListener('beforeinput', event => {
+    if (!event.data || event.inputType !== 'insertText') return;
+    if (/\D/.test(event.data)) {
+      event.preventDefault();
+      return;
+    }
+    const selLen = (phoneInput.selectionEnd ?? 0) - (phoneInput.selectionStart ?? 0);
+    if (phoneInput.value.length - selLen >= 10) {
+      event.preventDefault();
+    }
+  });
+
+  phoneInput?.addEventListener('input', sanitizePhoneValue);
+
+  phoneInput?.addEventListener('paste', event => {
+    const pasted = event.clipboardData?.getData('text') ?? '';
+    if (!pasted) return;
+    event.preventDefault();
+    const start = phoneInput.selectionStart ?? phoneInput.value.length;
+    const end = phoneInput.selectionEnd ?? phoneInput.value.length;
+    const current = phoneInput.value;
+    const merged = (current.slice(0, start) + pasted.replace(/\D/g, '') + current.slice(end)).replace(/\D/g, '').slice(0, 10);
+    phoneInput.value = merged;
+    if (merged.length === 10) {
+      clearPhoneError();
+    }
+  });
+
   form?.addEventListener('submit', async event => {
     event.preventDefault();
     const feedback = form.querySelector('#formResponse');
     const button = form.querySelector('[type="submit"]');
+
+    const cleanPhone = sanitizePhoneValue();
+    if (cleanPhone.length !== 10) {
+      setPhoneError('Please enter a valid 10-digit phone number.');
+      phoneInput?.focus();
+      return;
+    }
+    clearPhoneError();
+
     const formData = new FormData(form);
     const payload = Object.fromEntries(formData.entries());
 
     button.disabled = true;
     button.textContent = 'Sending…';
-    feedback.hidden = true;
+    if (feedback) feedback.hidden = true;
 
     try {
       const response = await fetch('https://arms-webapp.onrender.com/api/inquiries', {
@@ -72,18 +197,22 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.message || 'The enquiry could not be submitted');
+      if (!response.ok) {
+        throw new Error(result.message || 'Unable to submit your enquiry. Please try again.');
+      }
 
       form.reset();
-      feedback.textContent = 'Thank you — your enquiry has been submitted successfully.';
-      feedback.style.color = 'var(--violet)';
+      clearPhoneError();
+      showToast('Your enquiry has been submitted successfully!', 'success');
     } catch (error) {
-      feedback.textContent = error instanceof Error
-        ? error.message
-        : 'We could not send your enquiry. Please try again shortly.';
-      feedback.style.color = '#b42318';
+      const isNetworkFailure = error instanceof TypeError;
+      const message = isNetworkFailure
+        ? 'Unable to submit your enquiry. Please try again.'
+        : (error instanceof Error && error.message
+          ? error.message
+          : 'Unable to submit your enquiry. Please try again.');
+      showToast(message, 'error');
     } finally {
-      feedback.hidden = false;
       button.disabled = false;
       button.textContent = 'Prepare email enquiry ↗';
     }
