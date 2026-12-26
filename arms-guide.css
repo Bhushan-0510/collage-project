@@ -1,0 +1,550 @@
+/* =========================================================
+   ARMS Guide — 3D Academic Owl Floating Navigation Assistant
+   Bottom-left placement; seamless poster-to-3D crossfade;
+   footer-aware visibility so copyright text is never covered.
+   ========================================================= */
+
+.arms-guide-root {
+  position: fixed;
+  left: 20px;
+  bottom: 18px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+  font-family: 'DM Sans', system-ui, sans-serif;
+  transition: opacity .26s ease, transform .26s ease, visibility .26s ease;
+}
+
+.arms-guide-root > * {
+  pointer-events: auto;
+}
+
+/* Gently lift collapsed mascot above footer copyright line while keeping it visible */
+.arms-guide-root.is-near-footer {
+  transform: translateY(-56px);
+}
+
+/* Trigger row: 3D mascot + optional speech bubble */
+.arms-guide-launcher {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.arms-guide-launcher[hidden] {
+  display: none;
+}
+
+/* Transparent 3D mascot trigger with fixed dimensions (no layout shift) */
+.arms-guide-trigger {
+  position: relative;
+  flex: 0 0 96px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 106px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink, #173D30);
+  cursor: pointer;
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1), filter .24s ease;
+}
+
+/* Soft grounded shadow beneath the 3D branch & owl */
+.arms-guide-trigger::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 72px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(17, 46, 36, .30) 0%, rgba(17, 46, 36, .09) 58%, transparent 78%);
+  filter: blur(2px);
+  pointer-events: none;
+  transition: transform .24s ease, opacity .24s ease;
+}
+
+/* Restrained green rim aura so owl reads on both white and dark green sections */
+.arms-guide-trigger::after {
+  content: '';
+  position: absolute;
+  inset: 10px 6px 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(216, 231, 210, .22) 0%, rgba(33, 107, 75, .08) 55%, transparent 76%);
+  filter: drop-shadow(0 0 8px rgba(33, 107, 75, .16));
+  pointer-events: none;
+}
+
+.arms-guide-trigger:hover {
+  transform: translateY(-3px);
+}
+
+.arms-guide-trigger:hover::before {
+  transform: translateX(-50%) scale(.92);
+  opacity: .78;
+}
+
+.arms-guide-trigger:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 4px;
+}
+
+/* Fixed-size stage holding both poster and model-viewer in exact same box */
+.arms-guide-trigger-stage {
+  position: relative;
+  z-index: 1;
+  width: 96px;
+  height: 106px;
+  overflow: hidden;
+  filter: drop-shadow(0 2px 6px rgba(23, 61, 48, .22)) drop-shadow(0 0 1px rgba(216, 231, 210, .85));
+}
+
+.arms-guide-viewer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+  --poster-color: transparent;
+  --progress-bar-height: 0px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .26s ease;
+}
+
+.arms-guide-viewer::part(default-progress-bar) {
+  display: none;
+}
+
+.arms-guide-viewer.is-ready {
+  opacity: 1;
+}
+
+/* Speech bubble */
+.arms-guide-bubble {
+  position: relative;
+  margin-bottom: 18px;
+  padding: 8px 12px;
+  max-width: calc(100vw - 124px);
+  border: 1px solid rgba(33, 107, 75, .22);
+  border-radius: 12px 12px 12px 4px;
+  background: rgba(255, 255, 255, .97);
+  color: var(--ink, #173D30);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 22px rgba(23, 61, 48, .14), 0 2px 6px rgba(23, 61, 48, .06);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity .26s ease, transform .26s ease, visibility .26s ease, border-color .18s ease;
+}
+
+.arms-guide-bubble.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.arms-guide-bubble:hover {
+  border-color: var(--blue, #216B4B);
+  transform: translateY(-2px);
+}
+
+.arms-guide-bubble:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 2px;
+}
+
+/* Expanded guide panel */
+.arms-guide-panel {
+  width: min(330px, calc(100vw - 28px));
+  max-height: min(70vh, 520px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line, #DCE3DA);
+  border-radius: 18px;
+  background: var(--white, #FFFFFF);
+  color: var(--ink, #173D30);
+  box-shadow: 0 22px 54px rgba(23, 61, 48, .20), 0 6px 16px rgba(23, 61, 48, .10);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(.98);
+  transform-origin: bottom left;
+  transition: opacity .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1), visibility .22s ease;
+}
+
+.arms-guide-panel.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.arms-guide-panel[hidden] {
+  display: none;
+}
+
+/* Panel header */
+.arms-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  background: linear-gradient(135deg, #EEF1E9 0%, #E7F1E9 100%);
+  border-bottom: 1px solid var(--line, #DCE3DA);
+}
+
+.arms-guide-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.arms-guide-avatar-stage {
+  position: relative;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #D8E7D2 100%);
+  border: 1px solid rgba(33, 107, 75, .20);
+  overflow: hidden;
+}
+
+.arms-guide-title {
+  margin: 0;
+  font: 800 15px/1.2 'Manrope', sans-serif;
+  color: var(--ink, #173D30);
+  letter-spacing: -.02em;
+}
+
+.arms-guide-subtitle {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #697C71);
+}
+
+.arms-guide-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line, #DCE3DA);
+  border-radius: 9px;
+  background: var(--white, #FFFFFF);
+  color: var(--ink, #173D30);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+.arms-guide-close:hover {
+  background: var(--paper-2, #EEF1E9);
+  border-color: var(--blue, #216B4B);
+}
+
+.arms-guide-close:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 2px;
+}
+
+/* Panel body */
+.arms-guide-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arms-guide-welcome {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper, #F6F6F0);
+  border: 1px solid var(--line, #DCE3DA);
+  color: var(--ink-soft, #35594A);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* Mode tabs */
+.arms-guide-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--paper-2, #EEF1E9);
+  border: 1px solid var(--line, #DCE3DA);
+}
+
+.arms-guide-mode-btn {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted, #697C71);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+.arms-guide-mode-btn[aria-selected="true"] {
+  background: var(--white, #FFFFFF);
+  color: var(--ink, #173D30);
+  box-shadow: 0 2px 6px rgba(23, 61, 48, .08);
+}
+
+.arms-guide-mode-btn:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 1px;
+}
+
+/* Explore links list */
+.arms-guide-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arms-guide-links[hidden],
+.arms-guide-tour-card[hidden] {
+  display: none;
+}
+
+.arms-guide-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line, #DCE3DA);
+  border-radius: 10px;
+  background: var(--white, #FFFFFF);
+  color: var(--ink, #173D30);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease;
+}
+
+.arms-guide-link:hover {
+  border-color: var(--blue, #216B4B);
+  background: var(--blue-pale, #E7F1E9);
+  transform: translateX(2px);
+}
+
+.arms-guide-link:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 2px;
+}
+
+.arms-guide-link.is-current {
+  border-color: var(--blue, #216B4B);
+  background: var(--paper-2, #EEF1E9);
+}
+
+.arms-guide-link-meta {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--blue, #216B4B);
+}
+
+.arms-guide-link.is-current .arms-guide-link-meta {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--lime, #D8E7D2);
+  color: var(--ink, #173D30);
+}
+
+/* Quick Tour card */
+.arms-guide-tour-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line, #DCE3DA);
+  border-top: 3px solid var(--blue, #216B4B);
+  border-radius: 12px;
+  background: var(--paper, #F6F6F0);
+}
+
+.arms-guide-tour-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--blue, #216B4B);
+}
+
+.arms-guide-tour-title {
+  margin: 0;
+  font: 800 16px/1.25 'Manrope', sans-serif;
+  color: var(--ink, #173D30);
+}
+
+.arms-guide-tour-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted, #697C71);
+}
+
+.arms-guide-tour-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--blue, #216B4B);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color .18s ease;
+}
+
+.arms-guide-tour-open:hover {
+  background: var(--blue-dark, #174F39);
+}
+
+.arms-guide-tour-open:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 2px;
+}
+
+.arms-guide-tour-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.arms-guide-tour-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.arms-guide-btn-sm {
+  padding: 6px 11px;
+  border: 1px solid var(--line, #DCE3DA);
+  border-radius: 8px;
+  background: var(--white, #FFFFFF);
+  color: var(--ink, #173D30);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+
+.arms-guide-btn-sm:hover:not(:disabled) {
+  border-color: var(--blue, #216B4B);
+  background: var(--blue-pale, #E7F1E9);
+}
+
+.arms-guide-btn-sm:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.arms-guide-btn-sm:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 2px;
+}
+
+.arms-guide-tour-exit {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #697C71);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.arms-guide-tour-exit:hover {
+  color: var(--ink, #173D30);
+  text-decoration: underline;
+}
+
+.arms-guide-tour-exit:focus-visible {
+  outline: 2px solid var(--blue, #216B4B);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .arms-guide-root {
+    left: 10px;
+    bottom: 12px;
+  }
+
+  .arms-guide-root.is-near-footer {
+    transform: translateY(-64px);
+  }
+
+  .arms-guide-trigger {
+    flex: 0 0 82px;
+    width: 82px;
+    height: 90px;
+  }
+
+  .arms-guide-trigger-stage {
+    width: 82px;
+    height: 90px;
+  }
+
+  .arms-guide-bubble {
+    margin-bottom: 14px;
+    padding: 6px 10px;
+    font-size: 11px;
+    max-width: calc(100vw - 175px);
+  }
+
+  .arms-guide-panel {
+    width: min(310px, calc(100vw - 24px));
+    max-height: 66vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arms-guide-root,
+  .arms-guide-trigger,
+  .arms-guide-viewer,
+  .arms-guide-bubble,
+  .arms-guide-panel,
+  .arms-guide-link {
+    transition: none;
+  }
+}
